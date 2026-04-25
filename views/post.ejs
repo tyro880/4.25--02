@@ -27,9 +27,14 @@
         <article class="post-content">
           <header class="post-header">
             <h1 class="post-title-detail"><%= post.title %></h1>
+            <div class="post-tags" style="margin-bottom: 12px;">
+              <% post.tags.forEach(tag => { %>
+                <span class="tag"><%= tag %></span>
+              <% }) %>
+            </div>
             <div class="post-meta-detail">
               <span class="meta-item"><span class="meta-label">作者：</span><%= post.author %></span>
-              <span class="meta-item"><span class="meta-label">发布于：</span><%= post.created_at %></span>
+              <span class="meta-item"><%= post.relativeTime %></span>
               <span class="meta-item"><span class="meta-label">浏览：</span><%= post.views %></span>
               <span class="meta-item"><span class="meta-label">回复：</span><%= post.comment_count %></span>
             </div>
@@ -63,7 +68,7 @@
                 <div class="comment-item">
                   <div class="comment-header">
                     <span class="comment-author"><%= comment.author %></span>
-                    <span class="comment-time"><%= comment.created_at %></span>
+                    <span class="comment-time"><%= comment.relativeTime %></span>
                     <span class="comment-floor">#<%= index + 1 %></span>
                   </div>
                   <div class="comment-body">
@@ -80,7 +85,7 @@
         </section>
       </div>
 
-      <aside class="post-sidebar">
+      <aside class="sidebar">
         <div class="author-card">
           <div class="author-avatar">
             <span><%= post.author.charAt(0).toUpperCase() %></span>
@@ -91,12 +96,49 @@
         </div>
 
         <div class="sidebar-widget">
-          <h3 class="widget-title">帖子信息</h3>
-          <ul class="widget-list">
-            <li><span>发布时间：</span><%= post.created_at %></li>
-            <li><span>浏览次数：</span><%= post.views %></li>
-            <li><span>回复数量：</span><%= post.comment_count %></li>
+          <h3 class="widget-title">🔥 热门帖子</h3>
+          <ul class="hot-posts-list">
+            <% sidebar.hotPosts.forEach((p, index) => { %>
+              <li class="hot-post-item">
+                <span class="hot-rank <%= index < 3 ? 'top' : '' %>"><%= index + 1 %></span>
+                <a href="/post/<%= p.id %>" class="hot-post-title"><%= p.title.length > 22 ? p.title.substring(0, 22) + '...' : p.title %></a>
+              </li>
+            <% }) %>
           </ul>
+        </div>
+
+        <div class="sidebar-widget">
+          <h3 class="widget-title">🏷️ 标签云</h3>
+          <div class="tag-cloud">
+            <% sidebar.tags.forEach(tag => { %>
+              <span class="cloud-tag">
+                <%= tag.name %>
+                <span class="tag-count">(<%= tag.count %>)</span>
+              </span>
+            <% }) %>
+          </div>
+        </div>
+
+        <div class="sidebar-widget">
+          <h3 class="widget-title">📊 论坛统计</h3>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-value"><%= sidebar.stats.totalPosts %></span>
+              <span class="stat-label">总帖子</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value"><%= sidebar.stats.totalUsers %></span>
+              <span class="stat-label">用户数</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value"><%= sidebar.stats.todayPosts %></span>
+              <span class="stat-label">今日新发</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value"><%= sidebar.stats.totalComments %></span>
+              <span class="stat-label">总回复</span>
+            </div>
+          </div>
         </div>
 
         <div class="sidebar-widget">
@@ -106,6 +148,10 @@
       </aside>
     </div>
   </main>
+
+  <a href="/create" class="fab-button">
+    <span class="fab-icon">+</span>
+  </a>
 
   <footer class="footer">
     <p>简易论坛 © 2026 | Express + SQLite + EJS</p>

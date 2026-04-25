@@ -31,6 +31,116 @@ db.exec(`
   );
 `);
 
+function relativeTime(dateStr) {
+  const now = new Date();
+  const date = new Date(dateStr);
+  const diffMs = now - date;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHour = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHour / 24);
+
+  if (diffSec < 60) {
+    return '刚刚';
+  } else if (diffMin < 60) {
+    return `${diffMin}分钟前`;
+  } else if (diffHour < 24) {
+    return `${diffHour}小时前`;
+  } else if (diffDay === 1) {
+    return '昨天';
+  } else if (diffDay < 7) {
+    return `${diffDay}天前`;
+  } else {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+}
+
+function extractTags(title, content) {
+  const tags = [];
+  const text = (title + ' ' + content).toLowerCase();
+  
+  const tagMap = {
+    '技术': ['技术', '前端', '后端', 'javascript', 'js', 'node', 'react', 'vue', 'angular', 'python', 'java', 'go', 'css', 'html', '代码', '编程', '开发', '框架', '插件'],
+    '生活': ['生活', '周末', '爬山', '户外', '旅游', '美食', '电影', '音乐', '游戏', '运动', '健身'],
+    '问答': ['请教', '问题', '为什么', '哪个', '如何', '怎么', '什么', '推荐', '哪个好', '求助', '疑问'],
+    '分享': ['分享', '推荐', '记录', '学习', '心得', '经验', '技巧', '好用', '推荐'],
+    '讨论': ['话题', '讨论', '征集', '建议', '哪个', '选择', '比较'],
+    '书籍': ['书籍', '书', '读书', '阅读'],
+    '职场': ['工作', '职场', '面试', '简历', '薪资', '加班']
+  };
+
+  for (const [tag, keywords] of Object.entries(tagMap)) {
+    for (const keyword of keywords) {
+      if (text.includes(keyword.toLowerCase())) {
+        if (!tags.includes(tag)) {
+          tags.push(tag);
+        }
+        break;
+      }
+    }
+  }
+
+  if (tags.length === 0) {
+    tags.push('其他');
+  }
+
+  return tags;
+}
+
+function getSidebarData() {
+  const hotPosts = db.prepare(`
+    SELECT p.id, p.title, p.views, 
+           (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count
+    FROM posts p
+    ORDER BY p.views DESC
+    LIMIT 5
+  `).all();
+
+  const allPosts = db.prepare('SELECT id, title, content FROM posts').all();
+  const tagCounts = {};
+  allPosts.forEach(post => {
+    const tags = extractTags(post.title, post.content);
+    tags.forEach(tag => {
+      tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+    });
+  });
+
+  const tags = Object.entries(tagCounts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const totalPosts = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
+  const totalComments = db.prepare('SELECT COUNT(*) as count FROM comments').get().count;
+  const distinctAuthors = db.prepare("SELECT COUNT(DISTINCT author) as count FROM posts WHERE author != '匿名用户'").get().count;
+  
+  const today = new Date().toISOString().split('T')[0];
+  const todayPosts = db.prepare(`
+    SELECT COUNT(*) as count FROM posts 
+    WHERE date(created_at) = ?
+  `).get(today).count;
+
+  return {
+    hotPosts,
+    tags,
+    stats: {
+      totalPosts,
+      totalComments,
+      totalUsers: distinctAuthors + 1,
+      todayPosts
+    }
+  };
+}
+
+function truncateContent(content, maxLength = 80) {
+  if (content.length <= maxLength) {
+    return content;
+  }
+  return content.substring(0, maxLength) + '...';
+}
+
 const postCount = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
 
 if (postCount === 0) {
@@ -45,6 +155,11 @@ if (postCount === 0) {
     { title: 'Node.js和Python哪个更适合后端开发？', content: '这是一个老生常谈的问题了。从性能、生态、开发效率等多个角度来看，你会如何选择？欢迎分享你的项目经验。', author: '架构师小明' },
     { title: '记录一下今天学习的CSS技巧', content: '今天学到了使用CSS Grid实现复杂布局，真的太方便了！以前用float和position总是出各种问题，现在用Grid一切都变得简单了。推荐大家都来学习一下。', author: 'CSS爱好者' },
     { title: '征集论坛新功能建议', content: '为了让论坛更好用，现在向大家征集功能建议。你希望看到哪些新功能？比如点赞、收藏、标签系统等。请在下方留言，我们会认真考虑每一条建议！', author: '产品经理' },
+    { title: 'JavaScript中的闭包是什么？', content: '闭包是JavaScript中一个重要的概念。简单来说，闭包就是能够读取其他函数内部变量的函数。在本质上，闭包是将函数内部和函数外部连接起来的桥梁。', author: 'JS大师' },
+    { title: '周末想去看电影，有什么推荐吗？', content: '最近有什么好看的电影上映？科幻片、动作片、喜剧片都可以，大家推荐一下呗。最好是近期上映的，IMDb评分高一些的。', author: '电影迷' },
+    { title: 'Python入门：从零基础到第一个项目', content: 'Python是一门非常适合初学者的编程语言。本文将带你从安装Python开始，学习基础语法，最后完成一个简单的项目。让我们开始吧！', author: 'Python导师' },
+    { title: '职场新人如何快速融入团队？', content: '作为一名刚入职的新人，如何快速融入团队是一个很重要的问题。本文分享一些经验：1. 主动沟通 2. 多问问题 3. 认真完成任务 4. 积极参与团队活动。', author: '职场老司机' },
+    { title: '分享我的健身计划', content: '健身已经坚持了半年，分享一下我的计划：周一胸+三头，周二背+二头，周三休息，周四肩+核心，周五腿+有氧，周末休息或轻量运动。大家有什么建议吗？', author: '健身达人' },
   ];
 
   const insertPost = db.prepare('INSERT INTO posts (title, content, author) VALUES (?, ?, ?)');
@@ -65,55 +180,129 @@ if (postCount === 0) {
     }
   });
   
+  db.prepare('UPDATE posts SET views = views + 50 WHERE id = 3').run();
+  db.prepare('UPDATE posts SET views = views + 35 WHERE id = 8').run();
+  db.prepare('UPDATE posts SET views = views + 28 WHERE id = 6').run();
+  db.prepare('UPDATE posts SET views = views + 20 WHERE id = 11').run();
+  db.prepare('UPDATE posts SET views = views + 15 WHERE id = 4').run();
+  
   console.log('Mock数据已插入');
 }
 
+const POSTS_PER_PAGE = 10;
+
 app.get('/', (req, res) => {
   const sort = req.query.sort || 'latest';
-  let orderBy = 'created_at DESC';
+  const page = parseInt(req.query.page) || 1;
+  const offset = (page - 1) * POSTS_PER_PAGE;
   
+  let orderBy = 'created_at DESC';
   if (sort === 'hot') {
     orderBy = 'views DESC';
   }
+  
+  const totalPosts = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
+  const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
   
   const posts = db.prepare(`
     SELECT p.*, 
            (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count
     FROM posts p
     ORDER BY ${orderBy}
-  `).all();
+    LIMIT ? OFFSET ?
+  `).all(POSTS_PER_PAGE, offset);
   
-  res.render('index', { posts, sort, query: '' });
+  posts.forEach(post => {
+    post.relativeTime = relativeTime(post.created_at);
+    post.summary = truncateContent(post.content);
+    post.tags = extractTags(post.title, post.content);
+  });
+  
+  const sidebar = getSidebarData();
+  sidebar.hotPosts.forEach(post => {
+    post.relativeTime = relativeTime(post.created_at);
+  });
+  
+  res.render('index', { 
+    posts, 
+    sort, 
+    query: '',
+    pagination: {
+      currentPage: page,
+      totalPages,
+      totalPosts,
+      hasPrev: page > 1,
+      hasNext: page < totalPages
+    },
+    sidebar
+  });
 });
 
 app.get('/search', (req, res) => {
   const query = req.query.q || '';
   const sort = req.query.sort || 'latest';
-  let orderBy = 'created_at DESC';
+  const page = parseInt(req.query.page) || 1;
+  const offset = (page - 1) * POSTS_PER_PAGE;
   
+  let orderBy = 'created_at DESC';
   if (sort === 'hot') {
     orderBy = 'views DESC';
   }
   
   let posts;
+  let totalPosts;
+  
   if (query.trim()) {
+    totalPosts = db.prepare(`
+      SELECT COUNT(*) as count FROM posts 
+      WHERE title LIKE ?
+    `).get(`%${query}%`).count;
+    
     posts = db.prepare(`
       SELECT p.*, 
              (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count
       FROM posts p
       WHERE p.title LIKE ?
       ORDER BY ${orderBy}
-    `).all(`%${query}%`);
+      LIMIT ? OFFSET ?
+    `).all(`%${query}%`, POSTS_PER_PAGE, offset);
   } else {
+    totalPosts = db.prepare('SELECT COUNT(*) as count FROM posts').get().count;
     posts = db.prepare(`
       SELECT p.*, 
              (SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count
       FROM posts p
       ORDER BY ${orderBy}
-    `).all();
+      LIMIT ? OFFSET ?
+    `).all(POSTS_PER_PAGE, offset);
   }
   
-  res.render('index', { posts, sort, query });
+  const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
+  
+  posts.forEach(post => {
+    post.relativeTime = relativeTime(post.created_at);
+    post.summary = truncateContent(post.content);
+    post.tags = extractTags(post.title, post.content);
+  });
+  
+  const sidebar = getSidebarData();
+  sidebar.hotPosts.forEach(post => {
+    post.relativeTime = relativeTime(post.created_at);
+  });
+  
+  res.render('index', { 
+    posts, 
+    sort, 
+    query,
+    pagination: {
+      currentPage: page,
+      totalPages,
+      totalPosts,
+      hasPrev: page > 1,
+      hasNext: page < totalPages
+    },
+    sidebar
+  });
 });
 
 app.get('/create', (req, res) => {
@@ -152,9 +341,20 @@ app.get('/post/:id', (req, res) => {
     return res.status(404).render('404');
   }
   
-  const comments = db.prepare('SELECT * FROM comments WHERE post_id = ? ORDER BY created_at ASC').all(postId);
+  post.relativeTime = relativeTime(post.created_at);
+  post.tags = extractTags(post.title, post.content);
   
-  res.render('post', { post, comments });
+  const comments = db.prepare('SELECT * FROM comments WHERE post_id = ? ORDER BY created_at ASC').all(postId);
+  comments.forEach(comment => {
+    comment.relativeTime = relativeTime(comment.created_at);
+  });
+  
+  const sidebar = getSidebarData();
+  sidebar.hotPosts.forEach(p => {
+    p.relativeTime = relativeTime(p.created_at);
+  });
+  
+  res.render('post', { post, comments, sidebar });
 });
 
 app.post('/post/:id/comment', (req, res) => {
