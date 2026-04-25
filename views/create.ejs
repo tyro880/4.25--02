@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发布新帖子 - 简易论坛</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">💬 简易论坛</a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">首页</a>
+        <a href="/create" class="nav-link active">发帖</a>
+      </div>
+      <form class="search-form" action="/search" method="GET">
+        <input type="text" name="q" placeholder="搜索帖子标题..." class="search-input">
+        <button type="submit" class="search-btn">搜索</button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="content-wrapper">
+      <div class="page-header">
+        <h1>发布新帖子</h1>
+      </div>
+
+      <div class="create-form-container">
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="error-message"><%= error %></div>
+        <% } %>
+        
+        <form action="/create" method="POST" class="create-form">
+          <div class="form-group">
+            <label for="author">昵称（可选，默认为匿名用户）</label>
+            <input type="text" id="author" name="author" placeholder="请输入昵称" class="form-input">
+          </div>
+          
+          <div class="form-group">
+            <label for="title">标题 *</label>
+            <input type="text" id="title" name="title" placeholder="请输入帖子标题" class="form-input" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="content">内容 *</label>
+            <textarea id="content" name="content" placeholder="请输入帖子内容..." class="form-textarea" required></textarea>
+          </div>
+          
+          <div class="form-actions">
+            <button type="submit" class="submit-btn">发布帖子</button>
+            <a href="/" class="cancel-btn">取消</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>简易论坛 © 2026 | Express + SQLite + EJS</p>
+  </footer>
+</body>
+</html>

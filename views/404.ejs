@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>页面不存在 - 简易论坛</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">💬 简易论坛</a>
+      <div class="nav-links">
+        <a href="/" class="nav-link">首页</a>
+        <a href="/create" class="nav-link">发帖</a>
+      </div>
+      <form class="search-form" action="/search" method="GET">
+        <input type="text" name="q" placeholder="搜索帖子标题..." class="search-input">
+        <button type="submit" class="search-btn">搜索</button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="content-wrapper">
+      <div class="error-page">
+        <h1>404</h1>
+        <h2>页面不存在</h2>
+        <p>你访问的页面可能已被删除或地址错误</p>
+        <a href="/" class="submit-btn">返回首页</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>简易论坛 © 2026 | Express + SQLite + EJS</p>
+  </footer>
+</body>
+</html>
