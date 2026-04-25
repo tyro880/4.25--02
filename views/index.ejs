@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简易论坛 - 帖子列表</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">💬 简易论坛</a>
+      <div class="nav-links">
+        <a href="/" class="nav-link active">首页</a>
+        <a href="/create" class="nav-link">发帖</a>
+      </div>
+      <form class="search-form" action="/search" method="GET">
+        <input type="text" name="q" placeholder="搜索帖子标题..." class="search-input" value="<%= query %>">
+        <button type="submit" class="search-btn">搜索</button>
+      </form>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="content-wrapper">
+      <div class="page-header">
+        <h1><%= query ? `搜索结果: "${query}"` : '最新帖子' %></h1>
+        <div class="sort-links">
+          <span>排序：</span>
+          <a href="<%= query ? `/search?q=${encodeURIComponent(query)}&sort=latest` : '/?sort=latest' %>" class="sort-link <%= sort === 'latest' ? 'active' : '' %>">最新</a>
+          <a href="<%= query ? `/search?q=${encodeURIComponent(query)}&sort=hot` : '/?sort=hot' %>" class="sort-link <%= sort === 'hot' ? 'active' : '' %>">最热</a>
+        </div>
+      </div>
+
+      <% if (posts.length === 0) { %>
+        <div class="empty-state">
+          <p>暂时没有帖子</p>
+          <% if (query) { %>
+            <p>没有找到包含 "<%= query %>" 的帖子</p>
+          <% } %>
+        </div>
+      <% } %>
+
+      <% posts.forEach(post => { %>
+        <a href="/post/<%= post.id %>" class="post-card">
+          <div class="post-card-main">
+            <h2 class="post-title"><%= post.title %></h2>
+            <div class="post-meta">
+              <span class="meta-item"><span class="meta-label">作者：</span><%= post.author %></span>
+              <span class="meta-item"><span class="meta-label">发布于：</span><%= post.created_at %></span>
+              <span class="meta-item views"><span class="meta-label">浏览：</span><%= post.views %></span>
+            </div>
+          </div>
+          <div class="post-card-stats">
+            <div class="stat-item">
+              <span class="stat-number"><%= post.comment_count %></span>
+              <span class="stat-label">回复</span>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>简易论坛 © 2026 | Express + SQLite + EJS</p>
+  </footer>
+</body>
+</html>
